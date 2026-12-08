@@ -1,6 +1,6 @@
 <mxfile host="Electron" agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36">
   <diagram name="Page-1" id="xPEnqzBllDKP2PmqfI-d">
-    <mxGraphModel dx="1784" dy="605" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+    <mxGraphModel dx="2037" dy="698" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -10,7 +10,7 @@
         <mxCell id="XKMNt-LN03oezuMHS-dv-31" parent="XKMNt-LN03oezuMHS-dv-30" style="points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};labelBackgroundColor=none;fillColor=#FFFFFF;" value="" vertex="1">
           <mxGeometry height="40" width="10" x="15" y="248.03" as="geometry" />
         </mxCell>
-        <mxCell id="XKMNt-LN03oezuMHS-dv-32" edge="1" parent="XKMNt-LN03oezuMHS-dv-30" style="align=left;spacingLeft=2;endArrow=block;rounded=0;edgeStyle=orthogonalEdgeStyle;curved=0;rounded=0;labelBackgroundColor=none;" target="XKMNt-LN03oezuMHS-dv-31" value="AES encrypt plaintext&#xa;with QKD generated key">
+        <mxCell id="XKMNt-LN03oezuMHS-dv-32" edge="1" parent="XKMNt-LN03oezuMHS-dv-30" style="align=left;spacingLeft=2;endArrow=block;rounded=0;edgeStyle=orthogonalEdgeStyle;curved=0;rounded=0;labelBackgroundColor=none;html=1;" target="XKMNt-LN03oezuMHS-dv-31" value="AES-GCM encrypt&amp;nbsp;&lt;br&gt;K&lt;sub&gt;APP&lt;/sub&gt; with K&lt;sub&gt;QKD&lt;/sub&gt;">
           <mxGeometry relative="1" x="-0.0483" y="10" as="geometry">
             <mxPoint as="offset" />
             <Array as="points">
@@ -23,8 +23,8 @@
         <mxCell id="XKMNt-LN03oezuMHS-dv-33" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};" value="" vertex="1">
           <mxGeometry height="588" width="40" x="700" y="972" as="geometry" />
         </mxCell>
-        <mxCell id="XKMNt-LN03oezuMHS-dv-34" edge="1" parent="XKMNt-LN03oezuMHS-dv-33" style="align=left;spacingLeft=2;endArrow=block;rounded=0;edgeStyle=orthogonalEdgeStyle;curved=0;rounded=0;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;resizable=0;fontStyle=0" target="XKMNt-LN03oezuMHS-dv-35" value="AES decrypt ciphertext&#xa;with QKD generated key">
-          <mxGeometry relative="1" x="0.0852" y="-130" as="geometry">
+        <mxCell id="XKMNt-LN03oezuMHS-dv-34" edge="1" parent="XKMNt-LN03oezuMHS-dv-33" style="align=left;spacingLeft=2;endArrow=block;rounded=0;edgeStyle=orthogonalEdgeStyle;curved=0;rounded=0;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;resizable=0;fontStyle=0;html=1;" target="XKMNt-LN03oezuMHS-dv-35" value="AES-GCM decrypt&amp;nbsp;&lt;br&gt;K&lt;sub&gt;APP&lt;/sub&gt; with K&lt;sub&gt;QKD&lt;/sub&gt;">
+          <mxGeometry relative="1" x="0.1429" y="-100" as="geometry">
             <mxPoint as="offset" />
             <Array as="points">
               <mxPoint x="-20" y="508.03" />
@@ -45,12 +45,12 @@
             <mxPoint x="294.5" y="1050" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="XKMNt-LN03oezuMHS-dv-40" connectable="0" parent="XKMNt-LN03oezuMHS-dv-39" style="edgeLabel;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=none;" value="GET /api/v1/keys/{R0_sae_id}/enc_keys?number=1&amp;size=..." vertex="1">
+        <mxCell id="XKMNt-LN03oezuMHS-dv-40" connectable="0" parent="XKMNt-LN03oezuMHS-dv-39" style="edgeLabel;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=none;" value="GET /api/v1/keys/{R1_sae_id}/enc_keys?number=1&amp;size=256" vertex="1">
           <mxGeometry relative="1" x="-0.3568" as="geometry">
             <mxPoint x="62" y="-10" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="XKMNt-LN03oezuMHS-dv-41" edge="1" parent="1" style="verticalAlign=bottom;endArrow=block;curved=0;rounded=0;align=left;labelBackgroundColor=none;" value="Response: {&#xa;  &quot;keys&quot;: [&#xa;    {&#xa;      &quot;key_ID&quot;: &quot;550e8400-e29b-41d4-...&quot;,&#xa;      &quot;key&quot;: &quot;base64(256-bit-key)&quot;&#xa;    }&#xa;  ]&#xa;}  ">
+        <mxCell id="XKMNt-LN03oezuMHS-dv-41" edge="1" parent="1" style="verticalAlign=bottom;endArrow=block;curved=0;rounded=0;align=left;labelBackgroundColor=none;html=1;" value="Response: {&lt;br&gt;&amp;nbsp; &quot;keys&quot;: [&lt;br&gt;&amp;nbsp; &amp;nbsp; {&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &quot;key_ID&quot;: &quot;550e8400-e29b-41d4-...&quot;,&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &quot;key&quot;: &quot;base64(K&lt;sub&gt;QKD&lt;/sub&gt;)&quot;&lt;br&gt;&amp;nbsp; &amp;nbsp; }&lt;br&gt;&amp;nbsp; ]&lt;br&gt;}&amp;nbsp;&amp;nbsp;">
           <mxGeometry relative="1" width="80" x="0.5801" as="geometry">
             <mxPoint as="offset" />
             <mxPoint x="294.5" y="1180" as="sourcePoint" />
@@ -66,7 +66,7 @@
             <mxPoint x="384.6666666666665" y="1340" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="XKMNt-LN03oezuMHS-dv-46" connectable="0" parent="XKMNt-LN03oezuMHS-dv-45" style="edgeLabel;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=none;" value="GET /api/v1/keys/{R1_sae_id}/dec_keys?key_ID=..." vertex="1">
+        <mxCell id="XKMNt-LN03oezuMHS-dv-46" connectable="0" parent="XKMNt-LN03oezuMHS-dv-45" style="edgeLabel;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=none;" value="GET /api/v1/keys/{R0_sae_id}/dec_keys?key_ID=..." vertex="1">
           <mxGeometry relative="1" x="-0.3568" as="geometry">
             <mxPoint x="-52" y="-10" as="offset" />
           </mxGeometry>
@@ -77,9 +77,9 @@
             <mxPoint x="719.5" y="1300" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="XKMNt-LN03oezuMHS-dv-48" connectable="0" parent="XKMNt-LN03oezuMHS-dv-47" style="edgeLabel;align=left;verticalAlign=middle;resizable=0;points=[];fillOpacity=100;labelBackgroundColor=none;" value="sendmsg {&#xa;&#x9;    &quot;message&quot;: &lt;ciphertext&gt;,&#xa;&#x9;    &quot;key_ID&quot;: &quot;550e8400-e29b-41d4-...&quot;&#xa;}" vertex="1">
+        <mxCell id="XKMNt-LN03oezuMHS-dv-48" connectable="0" parent="XKMNt-LN03oezuMHS-dv-47" style="edgeLabel;align=left;verticalAlign=middle;resizable=0;points=[];fillOpacity=100;labelBackgroundColor=none;html=1;" value="sendmsg {&lt;br&gt;&#x9;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&quot;message&quot;: AES-GCM(K&lt;sub&gt;QKD&lt;/sub&gt;,K&lt;sub&gt;APP&lt;/sub&gt;),&lt;br&gt;&#x9;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&quot;key_ID&quot;:&amp;nbsp;&quot;550e8400-e29b-41d4-...&quot;&lt;br&gt;}" vertex="1">
           <mxGeometry relative="1" x="-0.1543" y="-1" as="geometry">
-            <mxPoint x="-221" y="-32" as="offset" />
+            <mxPoint x="-191" y="-35" as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="XKMNt-LN03oezuMHS-dv-49" edge="1" parent="1" style="endArrow=classic;rounded=0;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;resizable=0;" value="">
@@ -88,7 +88,7 @@
             <mxPoint x="719.5" y="1460" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="XKMNt-LN03oezuMHS-dv-50" connectable="0" parent="XKMNt-LN03oezuMHS-dv-49" style="edgeLabel;align=left;verticalAlign=middle;resizable=0;points=[];fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=none;fillColor=none;gradientColor=none;" value="Response: {&#xa;  &quot;keys&quot;: [&#xa;    {&#xa;      &quot;key_ID&quot;: &quot;550e8400-e29b-41d4-...&quot;,&#xa;      &quot;key&quot;: &quot;base64(256-bit-key)&quot;&#xa;    }&#xa;  ]&#xa;}" vertex="1">
+        <mxCell id="XKMNt-LN03oezuMHS-dv-50" connectable="0" parent="XKMNt-LN03oezuMHS-dv-49" style="edgeLabel;align=left;verticalAlign=middle;resizable=0;points=[];fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=none;fillColor=none;gradientColor=none;html=1;" value="Response: {&lt;br&gt;&amp;nbsp; &quot;keys&quot;: [&lt;br&gt;&amp;nbsp; &amp;nbsp; {&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &quot;key_ID&quot;: &quot;550e8400-e29b-41d4-...&quot;,&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &quot;key&quot;: &quot;base64(K&lt;sub&gt;QKD&lt;/sub&gt;)&quot;&lt;br&gt;&amp;nbsp; &amp;nbsp; }&lt;br&gt;&amp;nbsp; ]&lt;br&gt;}" vertex="1">
           <mxGeometry relative="1" x="-0.209" y="-2" as="geometry">
             <mxPoint x="-66" y="-62" as="offset" />
           </mxGeometry>
@@ -113,7 +113,7 @@
         <mxCell id="XKMNt-LN03oezuMHS-dv-55" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontFamily=Helvetica;fontSize=12;fontColor=default;labelBackgroundColor=default;resizable=0;" value="KME&lt;sub&gt;0&lt;/sub&gt;" vertex="1">
           <mxGeometry height="30" width="60" x="265" y="977" as="geometry" />
         </mxCell>
-        <mxCell id="XKMNt-LN03oezuMHS-dv-56" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontFamily=Helvetica;fontSize=12;fontColor=default;labelBackgroundColor=default;resizable=0;" value="KMEL&lt;sub&gt;1&lt;/sub&gt;" vertex="1">
+        <mxCell id="XKMNt-LN03oezuMHS-dv-56" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontFamily=Helvetica;fontSize=12;fontColor=default;labelBackgroundColor=default;resizable=0;" value="KME&lt;sub&gt;1&lt;/sub&gt;" vertex="1">
           <mxGeometry height="30" width="60" x="355" y="977" as="geometry" />
         </mxCell>
       </root>
