@@ -149,10 +149,10 @@
 
 % Authors, for the paper (add full first names)
 % TODO: complete the author list and affiliations (not present in the source .odt)
-\Author{Jovan Đukić $^{1,}$*\orcidA{}, Pavle Vuletić $^{1}$\orcidB{} and Danko Miladinović $^{1}$\orcidC{} and Kristijan Žiža $^{1}$\orcidD{}}
+\Author{Jovan Đukić $^{1,}$*\orcidA{}, Danko Miladinović $^{1}$\orcidC{}, Kristijan Žiža $^{1}$\orcidD{} and Pavle Vuletić $^{1}$\orcidB{}}
 
 % MDPI internal command: Authors, for metadata in PDF
-\AuthorNames{Jovan Đukić, Pavle Vuletić and Danko Miladinović and Kristijan Žiža}
+\AuthorNames{Jovan Đukić, Danko Miladinović, Kristijan Žiža and Pavle Vuletić}
 
 % Affiliations / Addresses (Add [1] after \address if there is only one affiliation.)
 \address[1]{%
@@ -186,10 +186,10 @@ The previous discussion clearly indicates that the security of trusted relays ha
 
 In this paper, we analyze and, for the first time, present a solution for the KMS system that uses trusted execution environments for data-in-use isolation and protection, which further strengthens the security of the trusted relays even in cases of system intrusions. Special attention is given to the attestation process, which provides cryptographic proof that the remote devices have not been tampered with and that the right software and features are running on them. The key exchanges between the devices use post-quantum cryptography (PQC) over standardized interfaces. All this is implemented on RISC-V architecture devices whose open architecture enables the sovereignty of the whole hardware and software stack. We argue that all devices that are being managed remotely and are a part of the trusted relays in QKD networks must have all three aspects of the data security enabled: in-transit, at-rest, and in-use, with full control over the hardware and software stacks.
 
-The remainder of this paper is organized as follows. Section 2 reviews the related work in two directions: existing approaches to securing trusted QKD relays, including key mixing, multi-path routing, PQC hybridization, and homomorphic encryption, and an overview of the major trusted execution environment technologies across Arm, Intel, AMD, and RISC-V platforms, with particular attention to their isolation, confidentiality, and attestation capabilities. Sections 3 and 4 present the design of QTEE-V, describing the key entities of the architecture and the protocol used for relay registration and key forwarding. Section 5 details the implementation on the RISC-V Keystone platform, covering the enclave structure, the use of wolfSSL for PQC-secured communication, and the QKD simulator used for evaluation. Section 6 defines the threat model, stating the security goals, the trust assumptions, the adversary model, and the limitations of the design. Section 7 presents the formal security evaluation in ProVerif. Section 8 concludes the paper and outlines directions for future work, including memory encryption extensions, control-flow attestation, \hl{short-lived certificates with re-attestation,} and SDN-based topology management.
+The remainder of this paper is organized as follows. Section~\ref{sec:related_work} reviews the related work in two directions: existing approaches to securing trusted QKD relays, including key mixing, multi-path routing, PQC hybridization, and homomorphic encryption, and an overview of the major trusted execution environment technologies across Arm, Intel, AMD, and RISC-V platforms, with particular attention to their isolation, confidentiality, and attestation capabilities. Sections~\ref{sec:architecture} and~\ref{sec:protocol} present the design of QTEE-V, describing the key entities of the architecture and the protocol used for relay registration and key forwarding. Section~\ref{sec:implementation} details the implementation on the RISC-V Keystone platform, covering the enclave structure, the use of wolfSSL for PQC-secured communication, and the QKD simulator used for evaluation. Section~\ref{sec:threat_model} defines the threat model, stating the security goals, the trust assumptions, the adversary model, and the limitations of the design. Section~\ref{sec:verification} presents the formal security evaluation in ProVerif. Section~\ref{sec:conclusion} concludes the paper and outlines directions for future work, including memory encryption extensions, control-flow attestation, \hl{short-lived certificates with re-attestation,} and SDN-based topology management.
 
 %%%%%%%%%%%%%%%%%%%%%
-\section{Related work}
+\section{Related work}\label{sec:related_work}
 
 This section summarizes the related work in two key fields: securing trusted QKD relays and trusted execution environments.
 
@@ -297,7 +297,7 @@ RISC-V (Keystone / CoVE-style) & Yes. & Yes. & Moderate to strong, platform-depe
 Arm, Intel, AMD, and RISC-V all support isolated execution and attestation, but they differ significantly in granularity and confidentiality model: Arm historically emphasizes secure-world separation, Intel spans enclave and VM-level TEEs, AMD focuses on encrypted confidential VMs, while RISC-V currently relies more on open architectural isolation primitives and monitor-based designs, with memory encryption still largely platform-specific rather than standardized.
 
 %%%%%%%%%%%%%%%%%%%%%
-\section{QTEE-V Architecture}
+\section{QTEE-V Architecture}\label{sec:architecture}
 
 The system presented in this study aims to secure trusted relay nodes that extend the limited range of QKD systems. The overall architecture of the proposed system is given in Figure~\ref{fig:architecture}. It is similar to standardized QKD network setups, the key difference being the use of the principles and methods of confidential computing on \emph{secure relays} built on open architecture to further strengthen end-to-end key security.
 
@@ -332,14 +332,16 @@ Each QKD node has two parts: the QKD Entity (QKDE) and a Key Management Entity (
 
 \subsection{Secure relay}
 
-The main role of the relay is to forward keys down the QKD path. The relay is a process running inside a TEE on a remote device, at the QKD link endpoints. On startup, each relay registers with the controller. During this process the relay generates the attestation report and sends it to the controller. After the attestation report is verified, it waits for a message from its neighboring relays. Upon receiving a message, the relay  forwards it along the QKD path.
+The main role of the relay is to forward keys down the QKD path. The relay is a process running inside a TEE on a remote device, at the QKD link endpoints. 
+\hl{The rest of the relay device, i.e., its operating system and all processes outside the enclave, forms the Rich Execution Environment (REE), which is untrusted.}
+On startup, each relay registers with the controller. During this process the relay generates the attestation report and sends it to the controller. After the attestation report is verified, it waits for a message from its neighboring relays. Upon receiving a message, the relay  forwards it along the QKD path.
 
 \subsection{Controller}
 
 The role of the controller is relay registration and orchestration. The controller is a process running on a remote server and it is assumed to be safe (it is either running inside a TEE in cloud or on QTEE-V operator's premises). As mentioned, on startup each relay registers with the controller. This process, which will be described in detail in the subsequent sections, involves remote attestation, in which each relay must present a valid and fresh attestation report to the controller. After verifying this report, the controller adds the relay to the system.
 
 %%%%%%%%%%%%%%%%%%%%%
-\section{QTEE-V Protocol}
+\section{QTEE-V Protocol}\label{sec:protocol}
 
 This section describes the protocol that is used to achieve the secure key exchange. This protocol consists of only two message exchanges. The first message exchange is relay registration with the controller which is done only once at relay startup. The second message exchange is relay message forwarding which is performed each time a relay receives a message from one of its neighbors.
 
@@ -352,7 +354,7 @@ Each relay has three parameters that are defined in its code at compile time: co
 A common problem in confidential computing is the initial provision of the secure enclave or isolated portions of memory with secret material. It is not possible to securely initialize the enclave with the secret material (e.g. private or secret keys and tokens) needed to secure subsequent operations before the machine is attested. If the secret material is embedded in the operating system image, it can be visible to those that can access the image of the remote device, such as relay. If it is encrypted in the system image or on an encrypted disk, the key to decrypt the material should not be sent to the remote device before the machine is attested, because of potential leaks of non-verified trusted devices. Therefore, the common approach is to boot the secure enclave, to attest it and prove that it is running with the security features enabled and that the proper operating system image is loaded, and then to either create the secret material in it upon startup, or to upload it to the enclave through the encrypted channel created during attestation~\cite{novak_trustworthy_2026}.
 
 At startup each relay registers with the controller. It contacts the controller using the hard coded IP address and establishes a PQC-enabled TLS channel. 
-\hl{The TLS connection ends inside the enclave: wolfSSL is linked into the enclave, and the untrusted host only forwards encrypted records. All registration steps run over this one connection. The controller binds the registration session to the connection and refuses any step that arrives on another one. If the connection is interrupted, the session is discarded, and the relay must register and attest again over a new connection with a new nonce.}
+\hl{The TLS connection ends inside the enclave: wolfSSL, the TLS library described in Section~\ref{sec:communication}, is linked into the enclave, and the REE only forwards encrypted records.}
 During the TLS handshake only the controller presents its certificate since relays do not yet have a valid certificate at this point.  The relay verifies the controller's certificate using the pre-loaded root CA certificate. After the TLS channel establishment, next is the registration process which consists of two phases. During the first phase the relay performs the remote attestation and authenticates itself as is depicted in Figure~\ref{fig:registration_phase1}.
 
 \begin{figure}[H]
@@ -363,14 +365,22 @@ During the TLS handshake only the controller presents its certificate since rela
 
 First, the relay sends a message to the controller indicating that it is ready to be authenticated. This message includes relay's ID for two reasons. Firstly, because the registration process consists of multiple steps, each relay needs to establish a session with the controller. This session is tied to the relay's ID. Secondly, relay's ID is used during message forwarding between relays in order to restrict communication to neighboring relays only. Therefore, it is needed for relay orchestration. The controller responds with a nonce which is used to prove freshness of the attestation report.
 
-\hl{The relay first generates an ML-DSA-65 key pair for the certificate it will use for communication with its neighboring relays and KMEs. It}
+\hl{The relay generates an ML-DSA-65 key pair for the certificate it will use for communication with its neighboring relays and KMEs. It}
 then generates the attestation report. The report includes hashes of relevant relay components i.e. the hash of Security Monitor (SM), the Runtime (RT) and relay binary. The report also includes the provided nonce and the relay's ID (which is compiled into the relay binary) \hl{and the SHA-256 hash of the relay's public key}. The report is signed with the hardware root of trust i.e.
+\begin{linenomath*}
 \begin{equation*}
-\colorbox{yellow}{$\displaystyle \mathit{AR} = \mathit{Sign}_{K_{\mathit{RoT}}}\left(\mathit{SM}_{\mathit{hash}} \parallel \mathit{RT}_{\mathit{hash}} \parallel \mathit{relay}_{\mathit{hash}} \parallel \mathit{relay}_{\mathit{ID}} \parallel \mathit{nonce} \parallel \mathit{public\_key}_{\mathit{hash}} \right).$}
+\colorbox{yellow}{$\displaystyle \mathit{AR} = \mathit{Sign}_{K_{\mathit{RoT}}}\left(\mathit{hash}(\mathit{SM}) \parallel \mathit{hash}(\mathit{RT}) \parallel \mathit{hash}(\mathit{relay}) \parallel \mathit{relay}_{\mathit{ID}} \parallel \mathit{nonce} \parallel \mathit{hash}(\mathit{public\_key}) \right).$}
 \end{equation*}
-Hardware root of trust is represented with a private key (K\textsubscript{RoT}) that is unique to each device, resides in the chip itself and cannot be extracted. The controller holds the public part of K\textsubscript{RoT} of the device provisioned for each relay ID. The details about it will be presented in Section 5.2. This approach proves and guarantees several security properties. Firstly, it guarantees that the attestation report is genuine and comes from the device provisioned for that relay, because it verifies only under that device's K\textsubscript{RoT}. Secondly, it guarantees freshness (that this is not a recorded report replayed back by the attacker) because it includes a nonce issued by the controller.
-\hl{Thirdly}, it guarantees that none of the software components whose hashes are a part of the attestation report are tampered with.
-\hl{Finally, it binds the relay's public key to the attested enclave, since the key pair is generated inside the enclave and its hash is signed together with the measurement.}
+\end{linenomath*}
+Hardware root of trust is represented with a private key (K\textsubscript{RoT}) that is unique to each device, resides in the chip itself and cannot be extracted. The controller holds the public part of K\textsubscript{RoT} of the device provisioned for each relay ID. The details about it will be presented in Section~\ref{sec:enclave}. 
+\hl{This approach provides the following security properties:}
+\begin{itemize}[leftmargin=*,labelsep=5.8mm]
+\item \hl{\textbf{Authenticity}: the attestation report is genuine and comes from the device provisioned for that relay, because it verifies only under that device's K\textsubscript{RoT};}
+\item \hl{\textbf{Freshness}: the report is not a recorded report replayed by the attacker, because it includes a nonce issued by the controller;}
+\item \hl{\textbf{Integrity}: none of the software components whose hashes are part of the report has been tampered with;}
+\item \hl{\textbf{Key} \textbf{binding}: the relay's public key is bound to the attested enclave, since the key pair is generated inside the enclave and its hash is signed together with the measurement.}
+\end{itemize}
+
 The attestation report is then sent to the controller for verification. If the verification is successful, the controller notifies the relay that it is ready to start the next phase which is relay configuration, depicted in Figure~\ref{fig:registration_phase2}.
 
 \begin{figure}[H]
@@ -384,10 +394,12 @@ During the second phase, the relay requests the configuration data from the cont
 The controller \hl{then} returns the generated ML-DSA-65 certificate to the relay. This completes the \hl{relay registration} process.
 
 It is important to note that the relays only receive a certificate if the process of remote attestation and relay authentication is successful. The relay presents this certificate during the TLS handshake as proof that its attestation was successfully verified. In addition, the Common Name (CN) field of each issued certificate is set to the corresponding relay ID. The configuration data received from the controller specifies the IDs of the neighboring relays, and communication is restricted to these relays only. The CN field of the certificates can therefore be used to enforce this communication restriction.
-
+e
 After this step, the relay enters an idle state and waits for a connection from either neighbor (another relay or an application). Unlike the registration channel, where only the controller presents a certificate, these connections use mutual TLS in which both endpoints authenticate with newly issued X.509 certificates. In each handshake between the endpoints, an ephemeral ML-KEM-768 key pair is generated for key establishment, while authentication relies on received certificates. Each endpoint signs the handshake transcript, which includes the ML-KEM-768 key share and ciphertext, with the private key corresponding to its certificate. The peer verifies this signature using the public key from the certificate, after validating the certificate against the CA root. This binds the established session key to the identity of the certificate holder.
 
-\subsection{Relay Message Forwarding}
+\hl{All registration messages (registration request, attestation report, configuration request and certificate request) are sent over the same TLS connection. The controller binds the registration session to this connection and rejects any registration message for that relay that arrives over a different connection. If the connection is interrupted, the session is discarded, and the relay must register and attest again over a new connection with a new nonce.}
+
+\subsection{Relay Message Forwarding}\label{sec:forwarding}
 
 Similarly to the relays, each application has its own unique ID and this ID is sent to the relays at the end of the QKD path during the registration process so that the relays can verify the application that is trying to contact them. In addition, each application is issued a certificate by the same CA used for relay certificates. This certificate is used for authentication during the mTLS handshake with the relay.
 
@@ -405,20 +417,20 @@ The response from the KME is a list of keys and their IDs (in  the case depicted
 \hl{Next, the R\textsubscript{0} relay encrypts the K\textsubscript{APP} with the K\textsubscript{QKD} key}, establishes a PQC-enabled TLS channel with the R\textsubscript{1} relay and then sends it the encrypted key K\textsubscript{APP} and the ID of the K\textsubscript{QKD}.
 After receiving this message, the R\textsubscript{1} establishes a PQC-enabled channel with the KME of the second node of the QKD link (KME\textsubscript{1}), and retrieves the K\textsubscript{QKD} key using the ID of the R\textsubscript{0} relay and ID of the K\textsubscript{QKD} key. Upon receiving the K\textsubscript{QKD} key, the R\textsubscript{1} relay decrypts the K\textsubscript{APP}. This process is repeated for each hop along the QKD path.
 
-\hl{The inner layer uses AES-256-GCM. K\textsubscript{QKD} is used as the AES key for exactly one message. Each encryption uses a fresh 96-bit random nonce and produces a 128-bit authentication tag; the key identifier and the identities of the sending and receiving relays are authenticated as associated data, so a ciphertext cannot be redirected to another hop or paired with another key identifier. Since every K\textsubscript{QKD} protects a single message, nonce reuse cannot occur. This layer is quantum-resistant, but not information-theoretically secure; a one-time pad with a Wegman--Carter authenticator would be, at the cost of more link key per hop.}
+\hl{R\textsubscript{0} encrypts K\textsubscript{APP} with K\textsubscript{QKD} using AES-256-GCM; this encryption is an inner layer beneath the TLS channel between the two relays. Each K\textsubscript{QKD} is used as the AES key for exactly one K\textsubscript{APP}. For each encryption, a fresh 96-bit random nonce is generated, and AES-256-GCM produces a 128-bit authentication tag. The key identifier and the identities of the sending and receiving relays are authenticated as associated data, so a ciphertext cannot be redirected to another hop or paired with another key identifier. Since every K\textsubscript{QKD} protects a single K\textsubscript{APP}, nonce reuse cannot occur. This layer is quantum-resistant, but not information-theoretically secure; a one-time pad with a Wegman--Carter authenticator would be, at the cost of more link key per hop.}
 
 %%%%%%%%%%%%%%%%%%%%%
-\section{QTEE-V Implementation}
+\section{QTEE-V Implementation}\label{sec:implementation}
 
 This section gives the QTEE-V implementation details and describes the external components used to implement this system. All source files with the instructions on how to start and test the QTEE-V system are available at~\cite{dukic_qtee-v_2026}.
 
-\subsection{QTEE-V communication}
+\subsection{QTEE-V communication}\label{sec:communication}
 
 The secure communication between components is implemented using wolfSSL~\cite{wolfssl_inc_wolfssl_nodate} since it is designed to be an embedded, lightweight and portable TLS library which supports post-quantum ML-DSA~\cite{noauthor_module-lattice-based_2024-1}, used by the controller for certificate signing, and ML-KEM~\cite{noauthor_module-lattice-based_2024}, used during the key exchange. The library is compiled for the RISC-V architecture and it is statically linked to the relay application running inside a TEE. 
 \hl{In the current implementation, ML-KEM and ML-DSA are computed in software. On RISC-V their cost can be reduced with dedicated accelerators; for example, a tightly coupled NTT accelerator driven by custom instructions improves end-to-end ML-KEM performance by up to 50.9\% at security level III, the level of ML-KEM-768~\cite{dam_accelerating_2026}.}
-Furthermore, wolfSSL is configured to use the random number generator provided by the Keystone SM in order to avoid using the random number generator provided by the Rich Execution Environment (REE) which is considered untrusted. As we will describe in the next subsection, a number of syscalls are proxied to the REE and using the SM's random number generator instead ensures that the keys generated by wolfSSL are not compromised.
+Furthermore, wolfSSL is configured to use the random number generator provided by the Keystone SM in order to avoid using the random number generator provided by the REE which is considered untrusted. As we will describe in the next subsection, a number of syscalls are proxied to the REE and using the SM's random number generator instead ensures that the keys generated by wolfSSL are not compromised.
 
-\subsection{RISC-V enclave}
+\subsection{RISC-V enclave}\label{sec:enclave}
 
 The relay runs inside a Keystone secure enclave. The Keystone platform is an open-source project that leverages RISC-V PMP in order to enable developers to create secure enclaves.  Figure~\ref{fig:keystone_architecture} gives an overview of the RISC-V Keystone architecture.
 
@@ -428,10 +440,12 @@ The relay runs inside a Keystone secure enclave. The Keystone platform is an ope
 \caption{RISC-V Keystone architecture~\cite{lee_keystone_2020}.\label{fig:keystone_architecture}}
 \end{figure}
 
-The main components of the Keystone platform are the Security Monitor (SM), the Runtime (RT) and the Secure Enclave (E\textsubscript{APP}). SM executes in M-mode which has the highest privileges. M-mode is the only mode that has access to the configuration registers that enable/disable memory isolation provided by the PMP unit. In addition, SM is also responsible for enclave lifecycle management, switching between the untrusted Rich Execution Environment (REE) and Secure Enclaves and other enclave services, including enclave attestation. The attestation report is built in two steps. At boot, the bootloader measures the SM and uses K\textsubscript{RoT} to sign this measurement together with a public key derived for the SM. At run time, the SM signs the measurements of the RT and E\textsubscript{APP} together with the data supplied by the enclave, here the relay's ID, the controller's nonce \hl{and the SHA-256 hash of the relay's public key}, i.e.,
+The main components of the Keystone platform are the Security Monitor (SM), the Runtime (RT) and the Secure Enclave (E\textsubscript{APP}). SM executes in M-mode which has the highest privileges. M-mode is the only mode that has access to the configuration registers that enable/disable memory isolation provided by the PMP unit. In addition, SM is also responsible for enclave lifecycle management, switching between the untrusted REE and Secure Enclaves and other enclave services, including enclave attestation. The attestation report is built in two steps. At boot, the bootloader measures the SM and uses K\textsubscript{RoT} to sign this measurement together with a public key derived for the SM. At run time, the SM signs the measurements of the RT and E\textsubscript{APP} together with the data supplied by the enclave, here the relay's ID, the controller's nonce \hl{and the SHA-256 hash of the relay's public key}, i.e.,
+\begin{linenomath*}
 \begin{equation*}
-\colorbox{yellow}{$\displaystyle \mathit{AR} = \mathit{Sign}_{K_{\mathit{RoT}}}\left(\mathit{SM}_{\mathit{hash}} \parallel \mathit{RT}_{\mathit{hash}} \parallel \mathit{relay}_{\mathit{hash}} \parallel \mathit{relay}_{\mathit{ID}} \parallel \mathit{nonce} \parallel \mathit{public\_key}_{\mathit{hash}} \right).$}
+\colorbox{yellow}{$\displaystyle \mathit{AR} = \mathit{Sign}_{K_{\mathit{RoT}}}\left(\mathit{hash}(\mathit{SM}) \parallel \mathit{hash}(\mathit{RT}) \parallel \mathit{hash}(\mathit{relay}) \parallel \mathit{relay}_{\mathit{ID}} \parallel \mathit{nonce} \parallel \mathit{hash}(\mathit{public\_key}) \right).$}
 \end{equation*}
+\end{linenomath*}
 A verifier that holds the device's public key can therefore check the whole chain. Hardware root of trust can be implemented in various ways. As is explained in the Keystone framework paper~\cite{lee_keystone_2020}, it can be implemented as tamper-resistant software, such as an immutable zeroth-stage bootloader that executes immediately after CPU reset, or using dedicated hardware, such as an on-chip cryptographic engine that performs trusted cryptographic operations. The QTEE-V implementation adopts the same approach to establishing the root of trust as Keystone~\cite{lee_keystone_2020}, using a modified first-stage bootloader to simulate the hardware root of trust and perform the cryptographic operations required to establish trust in the SM.
 \hl{A hardware realization of this root of trust for Keystone has been demonstrated in~\cite{kieu-do-nguyen_trusted_2024}, where an isolated microcontroller, inaccessible to the TEE processors even after boot, performs the secure boot and generates and stores the root key, and the SoC additionally provides crypto-cores for TLS 1.3; it was implemented on FPGA and fabricated in a 180 nm process.}
 Each relay device is simulated by its own QEMU instance, which places a per-device secret seed in memory reserved for the SM before boot. The bootloader derives K\textsubscript{RoT} from this seed, endorses the SM and erases the seed. The key is thus unique to each simulated device.
@@ -439,16 +453,15 @@ Each relay device is simulated by its own QEMU instance, which places a per-devi
 
 RT implements a limited range of system calls. System calls that are not implemented in the RT are forwarded from the E\textsubscript{APP} to the host application by re-using the edge call interface. The user host application then invokes the syscall on an untrusted OS on behalf of the E\textsubscript{APP}, collects the return values, and returns them to the E\textsubscript{APP}. There are two runtimes available out of the box: Eyrie and seL4~\cite{klein_sel4_2009}. We opted for the former because it is already a part of the Keystone framework code base. For certain operations (e.g. generating the attestation report), RT communicates with the SM through SBI calls~\cite{noauthor_risc-v_2022} , handled by the SM, which is implemented as an extension of OpenSBI~\cite{risc-v_international_opensbi_2022}.
 
-\hl{Proxied system calls include writes to standard output and standard error, so anything the enclave writes there reaches the untrusted host and must be treated as public. The relay therefore writes only event types, public values (relay identities, network addresses, key identifiers, attestation nonces, public-key hashes), message lengths and error codes, and never key material or decrypted payloads; buffers holding keys are erased after use. Since this code is part of the measured enclave image, a build that logged secrets would have a different measurement and would not be admitted by the controller.}
+\hl{Proxied system calls include writes to standard output and standard error, so anything the enclave writes there reaches the REE and must be treated as public. The relay therefore writes only event types, public values (relay identities, network addresses, key identifiers, attestation nonces, public-key hashes), message lengths and error codes, and never key material or decrypted payloads; buffers holding keys are erased after use. Since this code is part of the measured enclave image, a build that logged secrets would have a different measurement and would not be admitted by the controller.}
 
 The relay itself is implemented as a normal C process. Since the Eyrie RT follows the Linux system call naming convention, no changes need to be made to the code other than to include Keystone headers that provide enclave-specific functionalities like generating the attestation report.
 
 \subsection{QKD simulator}
 
 QKD systems are still in the early stages of development and there are not many devices available for developing and testing. Therefore, in this study we used a simulator called Next Door Key Simulator~\cite{garkaklis_next_2023}. One drawback with this simulator is that it does not support PQC. Therefore, we added PQC support which is implemented as a proxy service running in the same container as the simulator. This service handles all PQC-enabled communication and forwards the original requests as non-PQC requests to the original simulator. In addition, the CA root certificate is added to the container in order to enable relay certificate verification.
-\hl{A relay certificate confirms that the controller verified the relay's attestation report at the time of issuance; it says nothing about the relay's state afterwards. The KMEs, like neighboring relays, accept this confirmation for the certificate's validity period, which is 365 days in the prototype, and the prototype does not implement revocation. Short-lived certificates whose renewal requires a fresh attestation would bound this period.}
-
-\subsection{Putting it all together}
+\hl{A relay certificate confirms that the controller verified the relay's attestation report at the time of issuance; it says nothing about the relay's state afterwards. The KMEs, like neighboring relays, accept this confirmation for the certificate's validity period, which is 365 days in the prototype; the prototype does not implement revocation. The consequences are discussed in Section~\ref{sec:limitations}.}
+\subsection{Testbed and Test Scenarios}\label{sec:testbed}
 
 As it was mentioned at the beginning of this section, the whole code base for the QTEE-V system is available at~\cite{dukic_qtee-v_2026}. This repository includes the Keystone framework and the Next Door Key Simulator repositories, both with changes necessary for the QTEE-V system operation \hl{and} detailed instructions on how to test the whole system.
 \hl{The repository also includes a test CA and test credentials so that the testbed can be reproduced; they are public test fixtures, and a deployment must generate its own CA.}
@@ -473,17 +486,17 @@ There is also a script inside the repository that demonstrates the proposed arch
 \item \textbf{Scenario 5}: The attacker replays an attestation report from an earlier session, and the controller rejects it because the nonce does not match;
 \item \textbf{Scenario 6}: The enclave image is modified which results in measurement mismatch during registration;
 \item \textbf{Scenario 7}: R1's genuine enclave image runs on R2's device; its report is endorsed by R2's device key rather than R1's, and the controller rejects it;
-\item \hl{\textbf{Scenario 8}: An application sends a random K\textsubscript{APP}, and all output visible in the REE of every relay device (relay host processes, guest kernel log, emulator consoles, guest files) and of the controller and KME simulator is searched for it; it is not found;}
-\item \hl{\textbf{Scenario 9}: An impostor holding a valid CA-signed certificate takes the place of the next hop (the destination application), and the relay refuses to forward the payload because the peer's CN is not its assigned neighbor;}
-\item \hl{\textbf{Scenario 10}: An impostor holding a valid CA-signed certificate poses as the controller, and the relay refuses to register;}
-\item \hl{\textbf{Scenario 11}: An admitted relay requests a certificate for another relay's CN, and the controller refuses;}
-\item \hl{\textbf{Scenario 12}: R1's enclave image is presented under relay ID R0, and the controller rejects it because of the measurement mismatch;}
-\item \hl{\textbf{Scenario 13}: An impostor holding a valid CA-signed certificate takes a KME's place, and the relay drops the message instead of using its keys;}
-\item \hl{\textbf{Scenario 14}: Relays, applications and KMEs of other links are refused on the KME-to-KME and SAE interfaces of a KME; only the peer KME and the attached relay are served;}
-\item \hl{\textbf{Scenario 15}: The decryption key for a hop cannot be fetched from the KME, and the receiving relay drops the message.}
+\item \hl{\textbf{Scenario} \textbf{8}: An application sends a random K\textsubscript{APP}, and all output visible in the REE of every relay device (relay host processes, guest kernel log, emulator consoles, guest files) and of the controller and KME simulator is searched for it; it is not found;}
+\item \hl{\textbf{Scenario} \textbf{9}: An impostor holding a valid CA-signed certificate takes the place of the next hop (the destination application), and the relay refuses to forward the payload because the peer's CN is not its assigned neighbor;}
+\item \hl{\textbf{Scenario} \textbf{10}: An impostor holding a valid CA-signed certificate acts as the controller, and the relay refuses to register;}
+\item \hl{\textbf{Scenario} \textbf{11}: An admitted relay requests a certificate for another relay's CN, and the controller refuses;}
+\item \hl{\textbf{Scenario} \textbf{12}: R1's enclave image is presented under relay ID R0, and the controller rejects it because of the measurement mismatch;}
+\item \hl{\textbf{Scenario} \textbf{13}: An impostor holding a valid CA-signed certificate takes a KME's place, and the relay drops the message instead of using its keys;}
+\item \hl{\textbf{Scenario} \textbf{14}: Relays, applications and KMEs of other links are refused on the KME-to-KME and SAE interfaces of a KME; only the peer KME and the attached relay are served;}
+\item \hl{\textbf{Scenario} \textbf{15}: The decryption key for a hop cannot be fetched from the KME, and the receiving relay drops the message.}
 \end{itemize}
 
-In addition to demonstrating that the architecture and protocol are working\hl{, these scenarios also test the security goals of Section~\ref{sec:threat_model}; Table~\ref{tab:goals} maps each goal to the scenarios that test it.}
+In addition to demonstrating that the architecture and protocol are working\hl{, these scenarios also test the security goals of Section~\ref{sec:threat_model}; Table~\ref{tab:goals} in Section~\ref{sec:formalization} maps each goal to the scenarios that test it.}
 For brevity, only parts of the logs from Scenario 1 are presented. 
 \hl{Listing~\ref{lst:attestation_logs} shows R1's registration: the controller issues a nonce, R1 generates its ML-DSA-65 key pair, the controller verifies the report under the key of the device bound to R1, against R1's pinned measurement, the nonce and the hash of R1's public key, and issues a certificate with CN = R1 for that key. Listing~\ref{lst:forwarding_logs} shows one hop of the message exchange: R0 fetches a QKD key from its KME and forwards the ciphertext, and R1 retrieves the same key by its ID from the other KME and decrypts the payload; the logs show key identifiers and lengths but no key material.}
 \begin{listing}[H]
@@ -532,7 +545,7 @@ The QTEE-V architecture and protocol protect the application key transported alo
 
 \begin{itemize}[leftmargin=*,labelsep=5.8mm]
 \item \textbf{G1 (Payload confidentiality)} - K\textsubscript{APP} must remain secret at every point of its journey, including while being processed inside a relay, and including against software running on the relay device outside the enclave;
-\item \textbf{G2 (Hop key confidentiality)} - No QKD-derived hop key (K\textsubscript{QKD}, described in Section 4.2) may become known to anyone other than the two relays sharing the QKD link \hl{and its trusted QKD nodes (the entities that generate the key material and the KMEs that store and deliver it to the relays; see Section 6.1)};
+\item \textbf{G2 (Hop key confidentiality)} - No QKD-derived hop key (K\textsubscript{QKD}, described in Section~\ref{sec:forwarding}) may become known to anyone other than the two relays sharing the QKD link \hl{and its trusted QKD nodes (the entities that generate the key material and the KMEs that store and deliver it to the relays; see Section~\ref{sec:trust_assumptions})};
 \item \textbf{G3 (Attested admission)} - Only a relay that is genuinely executing the expected enclave image on the device provisioned for its relay ID may obtain a certificate and join the system;
 \item \textbf{G4 (Topology binding)} - A relay may accept a payload from, and forward a payload to, only those neighbors assigned to it by the controller;
 \item \textbf{G5 (Long-term confidentiality)} - All classical channels must resist an adversary who records traffic today and possesses a cryptographically relevant quantum computer later;
@@ -558,28 +571,28 @@ It is assumed that the adversary has the following capabilities:
 
 A stolen relay binary does not let the adversary impersonate a relay. The controller binds each relay ID to the attestation public key of the device provisioned for that role, and accepts a report for that ID only if it verifies under that key. Running the binary on another genuine device produces a report endorsed by that device's own K\textsubscript{RoT}, which the controller rejects for that relay ID. Since K\textsubscript{RoT} never leaves its device, the adversary cannot produce the expected endorsement elsewhere.
 
-\subsection{Limitations}
+\subsection{Limitations}\label{sec:limitations}
 
 As with every system, there are certain limitations that are not addressed in this paper. The main limitation is memory confidentiality. PMP isolates enclave memory from other software but does not encrypt it, and memory encryption is not currently a ratified RISC-V extension. An adversary able to probe the memory bus or perform a cold-boot recovery on a running relay can obtain the payload key.
-\hl{The attack requires physical access to a running relay. Trusted QKD nodes already have to be physically protected. QTEE-V narrows this requirement from any intrusion to an invasive attack on the running device. An application key is present in enclave memory only while it is being forwarded and is erased afterwards, and the Security Monitor clears enclave memory when an enclave is destroyed. The relay's ML-DSA-65 private key, however, stays in enclave memory for the relay's lifetime, so a successful physical attack also yields the relay's identity until its certificate expires. Memory protection for Keystone has been proposed~\cite{moolman_extending_2024}, and memory encryption is a platform feature outside the ISA~\cite{sahita_implementing_2025}. QTEE-V can use either without protocol changes.}
+\hl{The attack requires physical access to a running relay. Trusted QKD nodes have to be physically protected anyway, with or without a TEE. Without a TEE, however, any access to the relay, for example compromising its operating system or replacing its storage, exposes the application keys; with QTEE-V, only an invasive attack on the running device, such as probing the memory bus or a cold-boot attack, does. An application key is present in enclave memory only while it is being forwarded and is erased afterwards, and the Security Monitor clears enclave memory when an enclave is destroyed. The relay's ML-DSA-65 private key, however, stays in enclave memory for the relay's lifetime, so a successful physical attack also yields the relay's identity until its certificate expires. Memory protection for Keystone has been proposed~\cite{moolman_extending_2024}, and memory encryption is a platform feature outside the ISA~\cite{sahita_implementing_2025}. QTEE-V can use either without protocol changes.}
 
 The second most impactful limitation comes from the fact that the attestation is a one-time admission check. A relay proves its state at registration and is then trusted for the lifetime of its certificate. A compromise that occurs after admission is not detected by the controller.
-\hl{The certificate is valid for 365 days in the prototype and is not revoked when a relay registers again. Repeating the attestation periodically would not by itself detect such a compromise: Keystone measures an enclave when it is created, so a new report re-signs the creation-time measurement and proves only that the attested enclave instance is still running on the same device. A compromise of the REE after admission does not affect the enclave.}
+\hl{Repeating the attestation periodically would not by itself detect such a compromise: Keystone measures an enclave when it is created, so a new report re-signs the creation-time measurement and proves only that the attested enclave instance is still running on the same device. A compromise of the REE after admission does not affect the enclave. Since a relay generates a new key pair at every start, an honest relay never reuses a certificate after a restart. The validity period matters only if the private key is extracted from a running relay (see above): the stolen key and certificate remain usable until the certificate expires, because the prototype does not revoke certificates when a relay registers again. Short-lived certificates that are renewed with a fresh attestation would bound this period.}
 
 \hl{Another} limitation is the implicit trust in the controller and the QKD layer. All admission decisions depend on one controller and one CA key. Compromise of that key allows an adversary to certify arbitrary nodes as relays. In addition, the proposed architecture and protocol do not protect against a compromised KME, a compromised QKD entity, or attacks on the physical quantum channel, and they inherit the trust assumptions of ETSI GS QKD 014~\cite{noauthor_quantum_2019} key delivery.
 
 \hl{Finally, the prototype runs on emulated devices: the hardware root of trust is emulated, and the emulator is not cycle-accurate.}
 
 %%%%%%%%%%%%%%%%%%%%%
-\section{Verification}
+\section{Verification}\label{sec:verification}
 
-The security of the QTEE-V system was modeled using ProVerif~\cite{blanchet_modeling_2016} against the active adversary defined in Section 6. The model includes a controller, three relay identities R0--R2 and two application identities APP0 and APP1. We formalize the cryptographic assumptions and security requirements, then report security and reachability results for admission and bidirectional forwarding.
+The security of the QTEE-V system was modeled using ProVerif~\cite{blanchet_modeling_2016} against the active adversary defined in Section~\ref{sec:threat_model}. The model includes a controller, three relay identities R0--R2 and two application identities APP0 and APP1. We formalize the cryptographic assumptions and security requirements, then report security and reachability results for admission and bidirectional forwarding.
 
 \subsection{Formalization of the QTEE-V protocol}
 
-All traffic is sent over a public channel controlled by an active Dolev--Yao~\cite{dolev_security_1983} adversary, as described in Section 6.2. The CA root certificate and the devices' hardware attestation keys are assumed not to be compromised. Verification keys and expected reference measurements are public. Digital signatures guarantee authenticity and integrity, but do not hide the signed messages.
+All traffic is sent over a public channel controlled by an active Dolev--Yao~\cite{dolev_security_1983} adversary, as described in Section~\ref{sec:adversary}. The CA root certificate and the devices' hardware attestation keys are assumed not to be compromised. Verification keys and expected reference measurements are public. Digital signatures guarantee authenticity and integrity, but do not hide the signed messages.
 
-The relay's hardware signing key is represented by the private function hw\_sk(relay\_id), so each relay identity has its own key. This corresponds to the controller's binding of each relay ID to the attestation key of the device provisioned for it (Section 6.2). The model abstracts Keystone's two-level chain, in which K\textsubscript{RoT} endorses the SM key and the SM key signs the report, into a single signature by \texttt{hw\_sk(relay\_id)}. This key is used for signing the attestation report during the registration process. Each report is represented with a tuple \hl{\texttt{(relay\_id, nonce, measurement, public\_key)}}, where \texttt{nonce} is the challenge received during registration to prevent replay attacks. The controller accepts only the expected measurement and its own fresh challenge signed by \texttt{hw\_sk(relay\_id).} The constructor \texttt{cert\_make(relay\_id, public\_key\_bytes, ca\_secret\_key)} binds the relay identity to an encoded public key and represents the certificate issued by the controller. The model checks both the certificate issuer and the intended peer identity.
+The relay's hardware signing key is represented by the private function hw\_sk(relay\_id), so each relay identity has its own key. This corresponds to the controller's binding of each relay ID to the attestation key of the device provisioned for it (Section~\ref{sec:adversary}). The model abstracts Keystone's two-level chain, in which K\textsubscript{RoT} endorses the SM key and the SM key signs the report, into a single signature by \texttt{hw\_sk(relay\_id)}. This key is used for signing the attestation report during the registration process. Each report is represented with a tuple \hl{\texttt{(relay\_id, nonce, measurement, public\_key)}}, where \texttt{nonce} is the challenge received during registration to prevent replay attacks. The controller accepts only the expected measurement and its own fresh challenge signed by \texttt{hw\_sk(relay\_id).} The constructor \texttt{cert\_make(relay\_id, public\_key\_bytes, ca\_secret\_key)} binds the relay identity to an encoded public key and represents the certificate issued by the controller. The model checks both the certificate issuer and the intended peer identity.
 
 The following reduction rules are used to describe symmetric, \hl{authenticated} and asymmetric encryption and signature verification:
 
@@ -599,7 +612,7 @@ Encryption is done using the function \texttt{qkd\_k(A, B)}, a private source of
 
 The controller and relays are described as a set of processes. The controller is described as a single process. It uses one persistent certified identity and handles replicated relay processes. The relays are described with two processes,  \texttt{RelaySetup} and \texttt{RelayHop.} The \texttt{RelaySetup} process performs server verification, registration, attestation, configuration loading and certificate checks before starting replicated hop handlers. The \texttt{RelayHop} process describes message forwarding and it authenticates the incoming peer and accepts data before selecting and contacting the opposite neighbor. Both applications at either end of the QKD path have source and sink processes, providing concrete end-to-end traffic in both directions. Controller, setup processes and receivers are replicated, therefore the security analysis is not bounded to a fixed number of concurrent sessions.
 
-\subsection{Formalization of security properties}
+\subsection{Formalization of security properties}\label{sec:formalization}
 
 Applied pi-calculus queries were used to describe the required security properties. A secrecy query \texttt{query attacker(payload)} asks ProVerif to prove that the adversary cannot derive \texttt{payload}. A correspondence query between events \texttt{event(e1(a)) ==> event(e2(a))} requires every occurrence of event \texttt{e1} to have an earlier matching occurrence of event \texttt{e2}. In addition, variables shared between the events, like variable \texttt{a}, must have the same value during both occurrences. Injective correspondence queries \texttt{inj-event(e1(a)) ==> inj-event(e2(a))} additionally require that every occurrence of event \texttt{e1} needs its own occurrence of event \texttt{e2}. Events are bookkeeping markers: they record that a step happened and are invisible to the attacker. These markers are then evaluated against the correspondence queries to make sure that certain steps of the protocol happened in a specified manner. The secrecy requirements of the QTEE-V protocol and architecture are described with the following secrecy queries:
 
@@ -720,7 +733,7 @@ inj-event(CtrlIssuedCert(relay_id, nonce, measurement, public_key)) ==> inj-even
 
 Security goal G5 is outside the scope of the symbolic analysis, since the Dolev--Yao model treats cryptographic primitives as ideal and cannot express an adversary who gains quantum capability later. Instead, G5 rests on the post-quantum security of the primitives used on every classical channel: ML-KEM-768~\cite{noauthor_module-lattice-based_2024} for key establishment and ML-DSA-65~\cite{noauthor_module-lattice-based_2024-1} for authentication.
 
-\hl{Table~\ref{tab:goals} maps each security goal to the queries that verify it, the scenarios of Section~5.4 that test it in the prototype, and the assumptions it rests on.}
+\hl{Table~\ref{tab:goals} maps each security goal to the queries that verify it, the scenarios of Section~\ref{sec:testbed} that test it in the prototype, and the assumptions it rests on.}
 \begin{table}[H]
 \caption{\colorbox{yellow}{Security goals, their verification and the assumptions they rest on.}\label{tab:goals}}
 \small
@@ -795,7 +808,7 @@ CtrlGotAttest & Unreachable & Acceptance with bad\_meas(rid), for any relay and 
 To show that the per-device binding is needed, we analyzed two variants of the model, in which the adversary owns an additional genuine device that runs R0's genuine image and whose memory it can read. When every device has its own key, all \hl{18} queries still hold, because the controller rejects that device. When one root key endorses every device, the adversary's device registers as R0, and ProVerif finds attacks on the secrecy of \texttt{secret\_msg} and on Q4, Q10\hl{, Q11 and Q12}.
 
 %%%%%%%%%%%%%%%%%%%%%
-\section{Conclusions}
+\section{Conclusions}\label{sec:conclusion}
 
 The research presented in this paper proposes an architecture and a system that secure the trusted relay nodes used to extend the range of QKD links. The system consists of a set of open-architecture relays that pass on the secret payload along the established QKD path. Each relay is executing inside a Secure Enclave. These enclaves are built using the RISC-V Keystone framework.
 \hl{Before adding a relay to the system, a centralized controller verifies the relay's attestation report, which binds the relay's measured enclave, its device and its public key.}
@@ -803,7 +816,7 @@ Each relay ID is bound to the attestation key of the device provisioned for it, 
 
 Future work consists of improving the security of the system and providing more flexibility.
 On the security front we see \hl{three} possible improvements.
-First, each RISC-V CPU can be extended with memory encryption~\cite{moolman_extending_2024}\hl{, which would keep enclave memory confidential even against physical attacks (see Section 6.3)}. The second improvement is focused on the attestation process. The system can become more secure by extending the attestation report with control-flow attestation~\cite{sha_control-flow_2025}. This would require relays to notify the controller each time they forward a message and extending the Keystone SM in order to support TPM-like functionalities.
+First, each RISC-V CPU can be extended with memory encryption~\cite{moolman_extending_2024}\hl{, which would keep enclave memory confidential even against physical attacks (see Section~\ref{sec:limitations})}. The second improvement is focused on the attestation process. The system can become more secure by extending the attestation report with control-flow attestation~\cite{sha_control-flow_2025}. This would require relays to notify the controller each time they forward a message and extending the Keystone SM in order to support TPM-like functionalities.
 \hl{Third, certificates can be made short-lived, with each renewal requiring a fresh attestation, which bounds how long an admission is trusted.}
 \hl{Finally, the flexibility of the system could be increased by obtaining relay roles and topology from an SDN controller, which would also allow more complex topologies and adaptive path selection based on the key resources available on each link, such as the Q-learning routing proposed for trusted-relay QKD networks in~\cite{hao_q-learning_2025}. This requires delivering configuration updates to running relays over an authenticated channel; in the prototype, configuration is delivered only at registration. Porting the prototype to a physical RISC-V board with a hardware root of trust is a further step.}
 
